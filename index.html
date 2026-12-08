@@ -1216,12 +1216,13 @@ function renderControls(){
   if(!r) return;
   const plEl=document.getElementById("pl-pills");
   const plAllOn=r.productLines.every(pl=>state.selPL.has(pl));
-  plEl.innerHTML = r.productLines.map(pl=>{
+  // "All" comes first in the row, before the individual product lines
+  plEl.innerHTML = `<button class="pill ${plAllOn?"on":""}" data-pl="ALL">All</button> `
+    + r.productLines.map(pl=>{
     const plRows=r.rows.filter(x=>x.pl===pl && x.type!=="loose");
     const n=plRows.filter(x=>sumSel(x.qty)>0 || negSel(x)).length;
     const ng=negSkuCount(negIndex(plRows.filter(negSel), selWarehouses()));
-    return `<button class="pill ${state.selPL.has(pl)?"on":""}" data-pl="${pl}"${ng?` title="${ng} material${ng===1?"":"s"} with negative on hand in the selected warehouses"`:""}>${pl}<span class="cnt">${n}</span>${ng?'<span class="negdot"></span>':""}</button>`; }).join(" ")
-    + ` <button class="pill ${plAllOn?"on":""}" data-pl="ALL">All</button>`;
+    return `<button class="pill ${state.selPL.has(pl)?"on":""}" data-pl="${pl}"${ng?` title="${ng} material${ng===1?"":"s"} with negative on hand in the selected warehouses"`:""}>${pl}<span class="cnt">${n}</span>${ng?'<span class="negdot"></span>':""}</button>`; }).join(" ");
   plEl.querySelectorAll(".pill").forEach(b=>b.onclick=()=>{
     const p=b.dataset.pl;
     if(p==="ALL"){ if(plAllOn) state.selPL=new Set([r.productLines[0]]); else r.productLines.forEach(x=>state.selPL.add(x)); }
@@ -1231,15 +1232,15 @@ function renderControls(){
   const whEl=document.getElementById("wh-pills");
   const present=new Set(r.warehouses.map(w=>r.whGroup(w)));
   const groups=WH_GROUPS.filter(g=>present.has(g.id));
-  // "On order (PO)" sits in the warehouse row, just before All; All lights it too (only when there are open POs)
+  // "All" comes first; "On order (PO)" stays in the warehouse row, at the end. All lights it too (only when there are open POs)
   const hasPO=((r.poOrders)||[]).length>0;
   if(!hasPO) state.showPO=false;
   const allOn=groups.every(g=>state.selWH.has(g.id)) && (!hasPO || state.showPO);
   // Intransit pill: amber dot when a transfer order needs Logistics, visible even while Intransit is not selected
   const trDot=g=>g.id==="INTRANSIT" && trNeedsFlag();
-  whEl.innerHTML = groups.map(g=>`<button class="pill ${state.selWH.has(g.id)?"on":""}" data-wh="${g.id}" title="${esc(r.warehouses.filter(w=>r.whGroup(w)===g.id).join(", ")+(trDot(g)?"\n\n"+trTitle():""))}">${g.label}${trDot(g)?'<span class="trdot"></span>':""}</button>`).join(" ")
-    + (hasPO ? ` <button class="pill ${state.showPO?"on":""}" data-wh="PO">On order (PO)<span class="cnt">${poOrdersSel().length}</span></button>` : "")
-    + ` <button class="pill ${allOn?"on":""}" data-wh="ALL">All</button>`;
+  whEl.innerHTML = `<button class="pill ${allOn?"on":""}" data-wh="ALL">All</button> `
+    + groups.map(g=>`<button class="pill ${state.selWH.has(g.id)?"on":""}" data-wh="${g.id}" title="${esc(r.warehouses.filter(w=>r.whGroup(w)===g.id).join(", ")+(trDot(g)?"\n\n"+trTitle():""))}">${g.label}${trDot(g)?'<span class="trdot"></span>':""}</button>`).join(" ")
+    + (hasPO ? ` <button class="pill ${state.showPO?"on":""}" data-wh="PO">On order (PO)<span class="cnt">${poOrdersSel().length}</span></button>` : "");
   whEl.querySelectorAll(".pill").forEach(b=>b.onclick=()=>{
     const id=b.dataset.wh;
     if(id==="ALL"){
@@ -1277,9 +1278,9 @@ function renderReservControls(){
     const el=document.getElementById(elId); const sel=S[key];
     const allOn=sel.has("ALL");
     // default All (every option lit). All while all on -> first option only; All again -> every option.
-    // clicking one option while All is on turns just that one off
-    el.innerHTML = items.map(it=>rvPill(it.id, it.label, allOn||sel.has(it.id), it.cnt)).join(" ")
-      + " " + rvPill("ALL", allLabel||"All", allOn, null);
+    // clicking one option while All is on turns just that one off. "All" comes first in the row
+    el.innerHTML = rvPill("ALL", allLabel||"All", allOn, null) + " "
+      + items.map(it=>rvPill(it.id, it.label, allOn||sel.has(it.id), it.cnt)).join(" ");
     el.querySelectorAll(".pill").forEach(b=>b.onclick=()=>{
       const k=b.dataset.k, ids=items.map(it=>it.id);
       let next;
